@@ -40,45 +40,180 @@ Other local override files (also gitignored):
 - `~/.gitconfig.local` — machine-specific git config
 - `~/.vimrc.local` — machine-specific vim settings
 
-## OpenCode MCP Servers
+## Local LiteLLM Proxy (machine-specific)
 
-The global OpenCode configuration is stored at `~/.config/opencode/opencode.json`.
-It enables MCP access to:
+A local [LiteLLM](https://docs.litellm.ai/) proxy routes OpenCode to the GitHub
+Copilot subscription. It is **per-machine**: the service definition, config and
+master key are never committed. Only the pieces that are safe and portable are
+tracked:
 
-- Atlassian: Jira and Confluence via OAuth 2.1
-- Azure: Azure resources via Azure CLI credentials and RBAC
-- Azure DevOps: repositories, pipelines, search, and wiki for `keesingtech`
-- Terraform: public Terraform Registry documentation and modules
+| Piece | Where | Tracked |
+|-------|-------|---------|
+| OpenCode provider (`litellm`) | `~/.config/opencode/opencode.json` | yes, key read from a file |
+| Proxy config (models, router) | `~/.config/litellm/config.yaml` | no |
+| Master key | `~/.config/litellm/master_key` (`chmod 600`) | no |
+| LaunchAgent | `~/Library/LaunchAgents/dev.local.litellm.plist` | no |
+| `restart_litellm` helper | `~/.zsh/zsh-custom.local` | no |
 
-Authenticate after installing the configuration:
+### Install
+
+```bash
+brew install postgresql@17 && brew services start postgresql@17
+createdb litellm
+uv tool install 'litellm[proxy]'          # binary lands in ~/.local/bin/litellm
+```
+
+Upgrade with `uv tool upgrade litellm`. Check with `litellm --version`.
+
+Create the master key and the LaunchAgent (label `dev.local.litellm`):
+
+```bash
+mkdir -p ~/.config/litellm ~/.local/state/litellm
+umask 077 && printf '%s' "$(openssl rand -hex 24)" > ~/.config/litellm/master_key
+```
+
+The plist runs `~/.local/bin/litellm --config ~/.config/litellm/config.yaml
+--host 127.0.0.1 --port 4000 --num_workers 1`, with `KeepAlive` on failure and
+logs in `~/.local/state/litellm/{out,err}.log`. It needs `LITELLM_MASTER_KEY`
+(same value as the key file), `DATABASE_URL` pointing at the `litellm` database,
+and `SSL_CERT_FILE` if the machine uses a corporate CA (launchd does **not**
+read `~/.zshrc.local`).
+
+OpenCode reads the key without it ever appearing in the tracked config:
+
+```json
+"apiKey": "{file:~/.config/litellm/master_key}"
+```
+
+### `restart_litellm`
+
+```bash
+restart_litellm
+```
+
+1. **Stop LiteLLM** (`launchctl bootout`) and wait for port `4000` to free up.
+2. **Restart PostgreSQL** (`brew services restart postgresql@17`) and wait for
+   `127.0.0.1:5432` to accept connections.
+3. **Start LiteLLM** (`launchctl bootstrap`).
+4. **Health check** `GET /health/readiness`, polling every 2s for up to 30s,
+   up to 3 attempts. A healthy answer also confirms the DB connection.
+
+```
+LiteLLM restart
+────────────────────────────────────────
+▶ Stopping LiteLLM (dev.local.litellm)
+  ✔ Stopped
+▶ PostgreSQL (postgresql@17)
+  ✔ Database ready on 127.0.0.1:5432
+▶ Starting LiteLLM (dev.local.litellm)
+  ✔ Started, waiting for the API (startup runs DB migrations)
+▶ Health check (up to 3 attempts, polling every 2s for 30s each)
+  ✔ Attempt 1/3: healthy after ~18s
+
+✔ LiteLLM is up
+  URL      http://127.0.0.1:4000
+  Status   {"status":"healthy","db":"connected"}
+  PID      5177
+  Database 127.0.0.1:5432
+  Took     23s
+```
+
+It returns non-zero on failure: it aborts before starting LiteLLM if the
+database does not come back, and prints the tail of `err.log` if the API never
+turns healthy.
+
+**Why LiteLLM stops first:** it keeps a pool of open DB connections. Restarting
+PostgreSQL while they exist makes it wait for its 60s smart-shutdown timeout and
+then die uncleanly (crash recovery on the next start). Stopping LiteLLM first
+cuts a full restart from ~85s to ~25s.
+
+## OpenCode
+
+The global config `~/.config/opencode/opencode.json` is tracked. It defines the
+`litellm` provider (model list, the `smart` auto-router, per-model limits) and a
+few fixed-model slash commands (`/tf`, `/dbg`, `/cheap`, `/ast`). It contains no
+secrets: the API key is read from `~/.config/litellm/master_key`.
+
+MCP servers (Atlassian, Azure DevOps, Microsoft Learn, Terraform) live in the
+untracked `~/.config/opencode/opencode.jsonc` and are all **disabled by
+default**, because every enabled MCP adds its tool schema to every request.
+Enable only what a project needs in that project's `opencode.json`:
+
+```json
+{ "mcp": { "terraform": { "enabled": true } } }
+```
+
+Authenticate when you enable one:
 
 ```bash
 az login
 opencode mcp auth atlassian
 ```
 
-Azure DevOps uses interactive Microsoft authentication on first use. Terraform
-Registry access is public. HCP Terraform private registry access additionally
-requires `TFE_ADDRESS` and `TFE_TOKEN`; keep those values in the shell
-environment or a secret manager, never in tracked configuration.
+Azure DevOps uses a PAT read from `PERSONAL_ACCESS_TOKEN`; HCP Terraform needs
+`TFE_ADDRESS` and `TFE_TOKEN`. Keep those in the shell environment or a secret
+manager, never in tracked configuration.
 
 ## SwiftBar Plugins
 
 SwiftBar plugins are stored in `~/.swiftbar`:
 
 - `check-network.3s.sh` — monitors gateway, internet, and DNS connectivity
-- `deepseek_balance.5m.sh` — displays DeepSeek balance
-- `ration.5m.sh` — tracks Copilot, Codex, and Antigravity quotas
 
-For the DeepSeek plugin, create a local environment file:
-
-```bash
-cp ~/.swiftbar/.env.example ~/.swiftbar/.env
-# Edit ~/.swiftbar/.env and set DEEPSEEK_API_KEY
-```
+Plugins that need credentials read them from an untracked `~/.swiftbar/.env`
+(template: `.env.example`).
 
 `.env`, `.env.*`, and local credential files must never be committed. Commit
 only sanitized templates such as `.env.example`.
+
+## Archived Git Branches
+
+Retired work-in-progress branches can be cleared from the local branch list
+without losing them. The tip is parked in a custom ref namespace
+(`refs/archive/<branch-name>`) instead:
+
+- invisible to `git branch` and `git tag`, so the branch list stays readable
+- still a regular Git ref, so `git gc` will not garbage-collect the commits
+
+```bash
+# list everything archived in the current repository
+git for-each-ref --format='%(refname:short)  %(objectname:short)  %(contents:subject)' refs/archive/
+
+# inspect one without restoring it
+git log --oneline refs/archive/feature/my-branch
+git diff --stat main...refs/archive/feature/my-branch
+git show refs/archive/feature/my-branch:path/to/file
+
+# bring it back as a real local branch
+git branch recover/my-branch refs/archive/feature/my-branch
+
+# drop the archive entry for good (the irreversible step)
+git update-ref -d refs/archive/feature/my-branch
+```
+
+To archive the branch you are on:
+
+```bash
+BRANCH=$(git branch --show-current)
+git update-ref "refs/archive/$BRANCH" "$(git rev-parse HEAD)"
+git branch -D "$BRANCH"
+```
+
+`-D` is required instead of `-d` when the branch was squash-merged: squash
+creates a new commit on the target branch, so the original commits are not
+ancestors and the safety check in `-d` refuses even though nothing would be
+lost. Confirm the work is already present before archiving, for example:
+
+```bash
+git merge-tree --write-tree main <branch>
+```
+
+If the returned tree equals `git rev-parse main^{tree}`, a merge would change
+nothing and the branch is safe to archive.
+
+Archive refs are local only and are never pushed, so a fresh clone of the
+repository will not contain them. Anything archived this way is only
+recoverable from this machine until it is pushed as a real branch or a tag.
 
 ## What's Included
 
@@ -258,30 +393,29 @@ yadm pull
 
 ```
 .
-├── .brewfile          # Homebrew packages (macOS + Linux)
+├── .brewfile            # Homebrew packages (macOS + Linux)
 ├── .config/
-│   ├── ghostty/
-│   │   └── config     # Ghostty terminal config (theme, font, opacity)
-│   ├── nvim/
-│   │   └── init.vim   # Neovim config (sources .vimrc)
+│   ├── colima/          # Colima auto-stop script + LaunchAgent plist
+│   ├── ghostty/config   # Ghostty terminal (theme, font, opacity)
+│   ├── nvim/init.vim    # Neovim (sources .vimrc)
 │   ├── opencode/
-│   │   ├── opencode.json # MCP server configuration
-│   │   └── skills/       # OpenCode skills
-│   └── starship.toml     # Starship prompt with k8s/azure/terraform
-├── .editorconfig      # Editor settings
-├── .env               # Environment variables (gitignored template)
-├── .gitconfig         # Git configuration (with delta, aliases)
-├── .gitignore         # Git ignore rules
-├── .helmlist          # Helm plugins
-├── .install.sh        # One-shot setup script
-├── LICENSE            # MIT License
-├── .ssh/
-│   └── config         # SSH hosts (GitHub, Azure DevOps)
+│   │   └── opencode.json  # LiteLLM provider, models, slash commands (no secrets)
+│   ├── starship.toml    # Starship prompt (k8s/azure/terraform)
+│   └── token-optimization/  # rtk aliases
+├── .editorconfig        # Editor settings
+├── .gitignore           # Ignore rules (local overrides, secrets, LaunchAgents)
+├── .helmlist            # Helm plugins
+├── .install.sh          # One-shot setup script
 ├── .swiftbar/
-│   ├── .env.example    # Sanitized credential template
-│   └── *.sh             # SwiftBar plugins
-├── .vimrc             # Vim/Neovim config (line numbers, syntax, indentation)
-├── .zshrc             # Zsh configuration
-├── .zsh/
-│   └── zsh-custom.sh  # Aliases & functions
+│   ├── .env.example     # Sanitized credential template
+│   └── check-network.3s.sh
+├── .vimrc               # Vim/Neovim config
+├── .zsh/zsh-custom.sh   # Aliases & functions
+├── .zshrc               # Zsh configuration
+├── LICENSE
+└── README.md
 ```
+
+Not tracked (machine-specific, see above): `~/.zshrc.local`, `~/.zsh/zsh-custom.local`,
+`~/.gitconfig` and `~/.gitconfig.local`, `~/.ssh/config`, `~/.config/litellm/`,
+`~/.config/opencode/opencode.jsonc`, and `~/Library/LaunchAgents/dev.local.litellm.plist`.

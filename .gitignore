@@ -5,6 +5,7 @@
 .zshrc.local
 .gitconfig.local
 .vimrc.local
+.zsh/zsh-custom.local
 .gitconfig
 
 # OS files
@@ -13,6 +14,12 @@ Thumbs.db
 
 # macOS LaunchAgents — managed as symlinks to .config/
 Library/LaunchAgents/com.user.colima-autostop.plist
+Library/LaunchAgents/dev.local.litellm.plist
+
+# Local-only runtime / secrets
+.config/litellm/config.yaml
+.ssh/config
+.ssh/*.pem
 
 # Editor files
 *.swp
