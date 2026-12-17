@@ -103,16 +103,19 @@ fi
 test -d /opt/homebrew/opt/mysql-client/ \
   && export PATH="/opt/homebrew/opt/mysql-client/bin:$PATH"
 
-# ─── Colima auto-start ─────────────────────────────────────────
-docker() {
-  if [ -S "$HOME/.colima/default/docker.sock" ]; then
-    command docker "$@"
-  else
-    echo "Starting Colima..." >&2
-    colima start || return 1
-    command docker "$@"
-  fi
-}
+# ─── Colima auto-start (macOS only) ──────────────────────────────
+# On Linux the Docker daemon runs natively, so don't route docker through Colima.
+if [[ "$OSTYPE" == "darwin"* ]]; then
+  docker() {
+    if [ -S "$HOME/.colima/default/docker.sock" ]; then
+      command docker "$@"
+    else
+      echo "Starting Colima..." >&2
+      colima start || return 1
+      command docker "$@"
+    fi
+  }
+fi
 # ─── End Colima auto-start ─────────────────────────────────────
 
 # ─── Local overrides (machine-specific, not tracked) ────────────
@@ -123,3 +126,6 @@ docker() {
 # rtk — shell command aliases (compresses shell output for LLM context)
 test -d "$HOME/.config/token-optimization" && source "$HOME/.config/token-optimization/rtk.aliases.zsh"
 # ─── End Token Optimization ─────────────────────────────────────
+
+# ─── Machine-local overrides (not tracked) ───────────────────────
+test -f ~/.zshrc.local && source ~/.zshrc.local
