@@ -149,6 +149,22 @@ cp ~/.swiftbar/.env.example ~/.swiftbar/.env
 `.env`, `.env.*`, and local credential files must never be committed. Commit
 only sanitized templates such as `.env.example`.
 
+## Token Optimization (rtk)
+
+[rtk](bin/rtk) (Reduced Token Kit) wraps common commands so their output uses
+less LLM context. It strips ANSI escapes, truncates output to 500 lines
+(`RTK_MAX_LINES`), limits lines to 2000 characters (`RTK_MAX_LINE_LEN`), and
+collapses consecutive blank lines (`RTK_SQUASH_BLANKS`).
+
+- `bin/rtk` — the wrapper script, on `PATH` via `~/bin`.
+- `.config/token-optimization/rtk.aliases.zsh` — aliases loaded by `.zshrc`:
+  `ls`, `find`, `git` (`gs`, `gl`, `gd`, `ga`, `gc`, `gp`, `gpl`), `grep`,
+  `pytest`, `jest`, `cargo-*`, `docker-ps`, `docker-logs`, `kubectl-pods`,
+  `kubectl-logs`.
+- Prefix a command with `\` to bypass rtk (e.g. `\ls`, `\git status`).
+- Only active in interactive zsh sessions; `cat` uses `bat` and `rg` is plain
+  ripgrep (not wrapped by rtk).
+
 ## What's Included
 
 ### Shell & Terminal
@@ -165,6 +181,7 @@ only sanitized templates such as `.env.example`.
 | [fzf](https://github.com/junegunn/fzf) | Fuzzy finder | Ctrl+R, Ctrl+T, fuzzy everything |
 | [mcfly](https://github.com/cantino/mcfly) | Shell history | Smart suggestions with AI |
 | [git-delta](https://github.com/dandavison/delta) | Git diff | Syntax-highlighted, side-by-side |
+| [rtk](bin/rtk) | Reduced Token Kit | Compresses shell output for LLM context |
 
 ### Kubernetes & Cloud
 
@@ -340,7 +357,11 @@ yadm pull
 │   ├── systemd/user/
 │   │   ├── herdr.service
 │   │   └── rex.service.d/tailscale.conf
+│   ├── token-optimization/
+│   │   └── rtk.aliases.zsh # rtk shell aliases
 │   └── starship.toml     # Starship prompt with k8s/terraform
+├── bin/
+│   └── rtk            # Reduced Token Kit wrapper
 ├── .editorconfig      # Editor settings
 ├── .env               # Environment variables (gitignored template)
 ├── .gitconfig         # Git configuration (with delta, aliases)
