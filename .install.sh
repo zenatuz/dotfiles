@@ -191,6 +191,23 @@ EOF
 }
 
 # ─── Step 3: ZSH plugins (zsh-autosuggestions, syntax-highlighting) ─
+set_default_shell() {
+    if [[ "$OSTYPE" != "linux-gnu"* ]] || ! command_exists zsh; then
+        return 0
+    fi
+
+    local zsh_path current_shell
+    zsh_path="$(command -v zsh)"
+    current_shell="$(getent passwd "$USER" | cut -d: -f7)"
+    if [[ "$current_shell" == "$zsh_path" ]]; then
+        echo "  zsh is already the default shell."
+        return 0
+    fi
+
+    echo "  Setting default shell to zsh..."
+    sudo chsh -s "$zsh_path" "$USER" || echo "  ⚠️  Could not change default shell; run: chsh -s $zsh_path"
+}
+
 install_zsh_plugins() {
     print_header "Installing ZSH plugins"
 
@@ -347,20 +364,20 @@ clone_dotfiles() {
                 mv "$yadm_dir" "$yadm_backup"
                 echo "  Old yadm repo saved to: $yadm_backup"
                 echo "  Re-cloning with force (backup already saved everything)..."
-                yadm clone --branch "$DOTFILES_BRANCH" --force "$DOTFILES_REPO"
+                yadm clone "$DOTFILES_REPO" -f -b "$DOTFILES_BRANCH"
             elif $yadm_dirty; then
                 echo "  yadm pull succeeded (worktree was dirty, now clean)."
             fi
         else
             echo "  Cloning dotfiles with yadm (force)..."
             echo "  (Backup was taken earlier — existing tracked files will be overwritten.)"
-            yadm clone --branch "$DOTFILES_BRANCH" --force "$DOTFILES_REPO"
+            yadm clone "$DOTFILES_REPO" -f -b "$DOTFILES_BRANCH"
         fi
     else
         echo "  yadm not installed yet. Installing..."
         brew install yadm
         echo "  Cloning dotfiles with yadm (force)..."
-        yadm clone --force "$DOTFILES_REPO"
+        yadm clone "$DOTFILES_REPO" -f
     fi
 }
 
@@ -403,11 +420,12 @@ backup_dotfiles
 ensure_git_identity
 install_brew
 install_zsh_plugins
+set_default_shell
 install_starship
-install_helm_plugins
 create_local_configs
 clone_dotfiles
 install_brew_packages
+install_helm_plugins
 install_mrtab
 
 echo ""

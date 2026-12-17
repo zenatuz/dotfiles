@@ -8,7 +8,6 @@
 
 # Files
 alias ls='rtk ls'
-alias cat='rtk read'
 alias find='rtk find'
 
 # Git
@@ -23,7 +22,6 @@ alias gpl='rtk git pull'
 
 # Search
 alias grep='rtk grep'
-alias rg='rtk grep'
 
 # Tests
 alias pytest='rtk pytest'

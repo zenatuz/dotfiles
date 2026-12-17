@@ -51,7 +51,11 @@ test -f ~/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
   && source ~/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 # ─── fzf (key bindings + completions) ─────────────────────────────
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+if [ -f ~/.fzf.zsh ]; then
+  source ~/.fzf.zsh
+elif command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh)
+fi
 
 # ─── History ──────────────────────────────────────────────────────
 SAVEHIST=10000
