@@ -19,19 +19,12 @@
       "enabled": true,
       "oauth": {}
     },
-    "azure": {
-      "type": "local",
-      "command": ["npx", "-y", "@azure/mcp@latest", "server", "start"],
-      "enabled": true
-    },
-    "azure-devops": {
-      "type": "local",
-      "command": ["npx", "-y", "@azure-devops/mcp", "keesingtech", "-d", "core", "repositories", "pipelines", "search", "wiki"],
-      "enabled": true
-    },
     "terraform": {
       "type": "local",
-      "command": ["terraform-mcp-server", "stdio"],
+      "command": [
+        "terraform-mcp-server",
+        "stdio"
+      ],
       "enabled": true
     }
   }
