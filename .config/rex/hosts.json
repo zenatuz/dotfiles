@@ -1,0 +1,76 @@
+{
+  "home": {
+    "label": "",
+    "endpoint": "unix:///run/user/1000/rex/server.sock",
+    "this_machine": true,
+    "reached": true
+  },
+  "hosts": [
+    {
+      "host": {
+        "added_from": "maquina",
+        "endpoints": [
+          "http://cloud-srv-01.tail313b2e.ts.net:7297"
+        ],
+        "label": "cloud-srv-01",
+        "id": "host:01a2847f-880f-77e3-baf9-525477f3a13e",
+        "updated_at": "2026-12-17T14:59:23.498812096Z"
+      },
+      "from": "home",
+      "held": false
+    },
+    {
+      "host": {
+        "id": "host:01a28488-5064-7324-a250-5aabce9ae933",
+        "label": "maquina",
+        "endpoints": [
+          "https://rex.tail313b2e.ts.net"
+        ],
+        "added_from": "maquina",
+        "updated_at": "2026-12-17T15:04:15.718403002Z"
+      },
+      "from": "home",
+      "held": false
+    },
+    {
+      "host": {
+        "id": "host:01a2846a-dc7b-7ee2-8723-b5ca89408ab5",
+        "label": "minipc",
+        "endpoints": [
+          "https://rex-vm-docker-minipc.tail313b2e.ts.net"
+        ],
+        "added_from": "maquina",
+        "updated_at": "2026-12-17T14:59:23.529194594Z"
+      },
+      "from": "home",
+      "held": false
+    },
+    {
+      "host": {
+        "added_from": "maquina",
+        "endpoints": [
+          "http://pve.tail313b2e.ts.net:7297"
+        ],
+        "id": "host:01a28473-155e-7db7-a92d-2134683f564b",
+        "label": "pve",
+        "updated_at": "2026-12-17T14:59:29.493506154Z"
+      },
+      "from": "home",
+      "held": false
+    },
+    {
+      "host": {
+        "id": "host:01a28487-4b11-7891-b1f9-5bebdea877ea",
+        "label": "rpi01",
+        "endpoints": [
+          "http://rpi01.tail313b2e.ts.net:7297"
+        ],
+        "added_from": "maquina",
+        "updated_at": "2026-12-17T15:03:08.81949387Z"
+      },
+      "from": "home",
+      "held": false
+    }
+  ],
+  "warnings": []
+}

@@ -300,6 +300,37 @@ export PATH="$HOME/projects/my-tools:$PATH"
 alias kprod="kubectx prod-cluster"
 ```
 
+### Rex hosts
+
+Rex keeps its host list on the home server (the `maquina` host), not in a client
+file. Clients read the live list by pointing `REX_HOME` at the Tailscale-backed
+Rex endpoint:
+
+```bash
+export REX_HOME=https://rex.tail313b2e.ts.net
+rex hosts list
+```
+
+`.zshrc` sets this automatically on every machine except `maquina`, which keeps
+using its local socket. An existing `REX_HOME` value is left untouched, and
+`~/.zshrc.local` is sourced last so you can override it per machine. As an
+alternative to the environment variable, run `rex home set <endpoint>` once to
+persist the choice in the Rex client config.
+
+The committed snapshot at `.config/rex/hosts.json` is a reference/backup only.
+Rex has no `hosts import` command, so restoring that file does not repopulate a
+client — it is there to document what the live directory looked like. Refresh it
+from the home server when you want a current copy:
+
+```bash
+ssh -o BatchMode=yes 192.168.31.10 'rex hosts list --json' > .config/rex/hosts.json
+```
+
+A new machine needs three things: these dotfiles (installed via the script or
+`yadm clone`), a running Tailscale client on the same tailnet, and `REX_HOME`
+(pointed at the endpoint by `.zshrc`, or set with `rex home set`). Once those are
+in place, `rex hosts list` shows the same live list everywhere.
+
 ### Font
 
 Install **MesloLGS NF** (already in Brewfile for macOS):
@@ -359,6 +390,8 @@ yadm pull
 │   │   └── rex.service.d/tailscale.conf
 │   ├── token-optimization/
 │   │   └── rtk.aliases.zsh # rtk shell aliases
+│   ├── rex/
+│   │   └── hosts.json # Rex host-list snapshot (reference/backup only)
 │   └── starship.toml     # Starship prompt with k8s/terraform
 ├── bin/
 │   └── rtk            # Reduced Token Kit wrapper
