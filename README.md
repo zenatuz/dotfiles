@@ -123,6 +123,8 @@ server (`rex server install`). Tracked configuration:
 
 - `~/.config/systemd/user/rex.service.d/tailscale.conf` - drop-in that runs
   `rex server run --tailscale`.
+- `~/.config/xdg-terminals.list` - sets Rex Rune (`dev.shuv.rex-rune.desktop`)
+  as the default terminal through `xdg-terminal-exec`.
 
 Enable the personal server socket at boot with `systemctl --user enable --now rex.socket`.
 

@@ -3,8 +3,13 @@
 
 # Local overrides (machine-specific, not tracked)
 .zshrc.local
+.zsh/zsh-custom.local
 .vimrc.local
 .gitconfig.local
+
+# Machine-local secrets and runtime state
+.config/opencode/service.json
+.config/rex-rune/workspace.json.lock
 
 # OS files
 .DS_Store

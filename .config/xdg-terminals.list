@@ -1,0 +1,4 @@
+# Preferred terminal emulators for xdg-terminal-exec (highest priority).
+# Rex Rune (native Linux Rex client) is the default terminal on this account.
+# Remove this line or the file to go back to the system default (Ptyxis).
+dev.shuv.rex-rune.desktop

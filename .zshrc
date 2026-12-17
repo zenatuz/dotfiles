@@ -77,7 +77,8 @@ bindkey "^[[H" beginning-of-line
 bindkey "^[[F" end-of-line
 
 # ─── PATH ────────────────────────────────────────────────────────
-export PATH=$PATH:~/bin
+export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+export PATH="$PATH:$HOME/bin"
 
 # ─── Docker default platform (linux/amd64 on Apple Silicon) ──────
 export DOCKER_DEFAULT_PLATFORM=linux/amd64
