@@ -11,21 +11,5 @@
       "caveman-help": "allow",
       "caveman-compress": "allow"
     }
-  },
-  "mcp": {
-    "atlassian": {
-      "type": "remote",
-      "url": "https://mcp.atlassian.com/v1/mcp/authv2",
-      "enabled": true,
-      "oauth": {}
-    },
-    "terraform": {
-      "type": "local",
-      "command": [
-        "terraform-mcp-server",
-        "stdio"
-      ],
-      "enabled": true
-    }
   }
 }

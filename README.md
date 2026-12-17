@@ -83,23 +83,11 @@ curl -fsSL https://raw.githubusercontent.com/zenatuz/dotfiles/main/.config/yadm/
 
 The filter configuration ships with `.gitconfig` — no manual git config needed after cloning.
 
-## OpenCode MCP Servers
+## OpenCode
 
-The global OpenCode configuration is stored at `~/.config/opencode/opencode.json`.
-It enables MCP access to:
-
-- Atlassian: Jira and Confluence via OAuth 2.1
-- Terraform: public Terraform Registry documentation and modules
-
-Authenticate after installing the configuration:
-
-```bash
-opencode mcp auth atlassian
-```
-
-Terraform Registry access is public. HCP Terraform private registry access additionally
-requires `TFE_ADDRESS` and `TFE_TOKEN`; keep those values in the shell
-environment or a secret manager, never in tracked configuration.
+The global OpenCode configuration is stored at `~/.config/opencode/opencode.json`,
+with custom skills under `~/.config/opencode/skills/`. Machine-local secrets such as
+`~/.config/opencode/service.json` are not versioned.
 
 ## Herdr (agents app)
 
@@ -341,7 +329,7 @@ yadm pull
 │   ├── nvim/
 │   │   └── init.vim   # Neovim config (sources .vimrc)
 │   ├── opencode/
-│   │   ├── opencode.json # MCP server configuration
+│   │   ├── opencode.json # OpenCode configuration
 │   │   └── skills/       # OpenCode skills
 │   ├── herdr-app/
 │   │   ├── settings.json
