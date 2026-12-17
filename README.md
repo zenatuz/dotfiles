@@ -1,7 +1,7 @@
 # Zenatuz Dotfiles 🚀
 
 Personal dotfiles for **DevOps Engineer** — macOS (primary), Linux (secondary).  
-Terminal: **Ghostty** + **Starship** prompt with Kubernetes, Azure, Terraform modules.
+Terminal: **Ghostty** + **Starship** prompt with Kubernetes, Terraform modules.
 
 ## Quick Install (fresh machine)
 
@@ -89,19 +89,15 @@ The global OpenCode configuration is stored at `~/.config/opencode/opencode.json
 It enables MCP access to:
 
 - Atlassian: Jira and Confluence via OAuth 2.1
-- Azure: Azure resources via Azure CLI credentials and RBAC
-- Azure DevOps: repositories, pipelines, search, and wiki for `keesingtech`
 - Terraform: public Terraform Registry documentation and modules
 
 Authenticate after installing the configuration:
 
 ```bash
-az login
 opencode mcp auth atlassian
 ```
 
-Azure DevOps uses interactive Microsoft authentication on first use. Terraform
-Registry access is public. HCP Terraform private registry access additionally
+Terraform Registry access is public. HCP Terraform private registry access additionally
 requires `TFE_ADDRESS` and `TFE_TOKEN`; keep those values in the shell
 environment or a secret manager, never in tracked configuration.
 
@@ -129,6 +125,22 @@ On macOS/Linux the `code` CLI must be on `PATH` and
 `ms-vscode-remote.remote-ssh` installed. After cloning, pick the
 `main-vscode` layout once (`ctrl-shift-l`).
 
+On Linux the headless server is started by `~/.config/systemd/user/herdr.service`
+(`systemctl --user enable --now herdr.service`).
+
+## Rex Server (Linux)
+
+Rex is installed from the official package repository and runs as a personal
+server (`rex server install`). Tracked configuration:
+
+- `~/.config/systemd/user/rex.service.d/tailscale.conf` - drop-in that runs
+  `rex server run --tailscale`.
+
+Enable the personal server socket at boot with `systemctl --user enable --now rex.socket`.
+
+OpenCode keeps its secrets in `~/.config/opencode/service.json`, which is
+machine-local and must not be committed.
+
 ## SwiftBar Plugins
 
 SwiftBar plugins are stored in `~/.swiftbar`:
@@ -154,7 +166,7 @@ only sanitized templates such as `.env.example`.
 | Tool | What | Why |
 |------|------|-----|
 | [Ghostty](https://ghostty.org/) | Terminal emulator | GPU-accelerated, native macOS |
-| [Starship](https://starship.rs/) | Prompt | Kubernetes, Azure, Terraform modules |
+| [Starship](https://starship.rs/) | Prompt | Kubernetes, Terraform modules |
 | [eza](https://eza.rocks/) | `ls` replacement | Icons, colors, tree view |
 | [zoxide](https://github.com/ajeetdsouza/zoxide) | Smarter `cd` | Learn your habits, jump anywhere |
 | [bat](https://github.com/sharkdp/bat) | `cat` replacement | Syntax highlighting, line numbers |
@@ -164,7 +176,7 @@ only sanitized templates such as `.env.example`.
 | [mcfly](https://github.com/cantino/mcfly) | Shell history | Smart suggestions with AI |
 | [git-delta](https://github.com/dandavison/delta) | Git diff | Syntax-highlighted, side-by-side |
 
-### Kubernetes & Cloud (Azure)
+### Kubernetes & Cloud
 
 | Tool | What | Why |
 |------|------|-----|
@@ -182,7 +194,6 @@ only sanitized templates such as `.env.example`.
 | [trivy](https://github.com/aquasecurity/trivy) | Container/vuln scanner | Scan images, IaC, repos |
 | [dive](https://github.com/wagoodman/dive) | Docker image layers | Inspect layer efficiency |
 | [kind](https://kind.sigs.k8s.io/) | K8s in Docker | Local clusters for testing |
-| [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/) | Azure resource management | CLI for Azure + resource export |
 
 ### Infrastructure as Code
 
@@ -192,7 +203,6 @@ only sanitized templates such as `.env.example`.
 | [terraform-docs](https://terraform-docs.io/) | Auto-generate Terraform docs | Always-updated module docs |
 | [terraform-ls](https://github.com/hashicorp/terraform-ls) | Terraform Language Server | Autocomplete + validation in editor |
 | [checkov](https://www.checkov.io/) | IaC security scanning | Catch misconfigs in TF/K8s/YAML |
-| [aztfexport](https://github.com/Azure/aztfexport) | Export Azure resources | Import existing infra to Terraform |
 
 ### macOS Apps (via Brew Bundle)
 
@@ -208,7 +218,6 @@ only sanitized templates such as `.env.example`.
 | [Thaw](https://github.com/matthewlawson/thaw) | Menu bar manager | Organize menu bar icons (Ice alternative) |
 | [MonitorControl](https://github.com/MonitorControl/MonitorControl) | External monitor controls | Brightness/volume for non-Apple displays |
 | [Amphetamine](https://apps.apple.com/app/id937984704) | Keep Mac awake | Prevent sleep during long runs |
-| [Azure VPN Client](https://apps.apple.com/app/id1553936137) | Azure VPN | Connect to Azure VPN gateways |
 | [Microsoft Remote Desktop](https://apps.microsoft.com/detail/9WZDNCRFJ3PS) | RDP client | Remote desktop to Windows VMs |
 
 > Full cask and Mac App Store list in [.brewfile](.brewfile) (browserosaurus, meetingbar, deepl, shottr, vipinator, Unsplash Wallpapers, and more).
@@ -252,7 +261,7 @@ cat ~/.local/state/colima/autostop.log
 The prompt is optimized for DevOps workflows with modules shown on demand:
 
 - **Left side**: username, hostname, directory, git, terraform, docker context, command duration, exit status
-- **Right side**: Kubernetes context (`󰥋`), Azure subscription (``), battery, time
+- **Right side**: Kubernetes context (`󰥋`), battery, time
 - **Transient prompt**: full prompt replaced by `❯` after pressing Enter (cleaner output)
 - **Notifications**: long-running commands (>30s) notify when terminal is unfocused
 
@@ -338,7 +347,10 @@ yadm pull
 │   │   ├── settings.json
 │   │   ├── layouts/main-vscode.json
 │   │   └── mods/vscode-open/
-│   └── starship.toml     # Starship prompt with k8s/azure/terraform
+│   ├── systemd/user/
+│   │   ├── herdr.service
+│   │   └── rex.service.d/tailscale.conf
+│   └── starship.toml     # Starship prompt with k8s/terraform
 ├── .editorconfig      # Editor settings
 ├── .env               # Environment variables (gitignored template)
 ├── .gitconfig         # Git configuration (with delta, aliases)
@@ -347,7 +359,7 @@ yadm pull
 ├── .install.sh        # One-shot setup script
 ├── LICENSE            # MIT License
 ├── .ssh/
-│   └── config         # SSH hosts (GitHub, Azure DevOps)
+│   └── config         # SSH hosts (GitHub)
 ├── .swiftbar/
 │   ├── .env.example    # Sanitized credential template
 │   └── *.sh             # SwiftBar plugins
