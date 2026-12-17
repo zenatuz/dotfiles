@@ -29,12 +29,8 @@ brew "go-task"                      # Task runner (Makefile alternative)
 brew "pyenv"                        # Python version manager
 brew "pyenv-virtualenv"             # Python virtualenv manager
 
-# ─── Cloud (Azure) ─────────────────────────────────────────────────
-brew "azure-cli"                    # Azure CLI
-brew "aztfexport"                   # Export Azure resources to Terraform
-brew "terraform-ls"                 # Terraform Language Server
-
 # ─── Terraform ─────────────────────────────────────────────────────
+brew "terraform-ls"                 # Terraform Language Server
 brew "terraform-docs"               # Generate Terraform docs
 brew "tenv"                         # Terraform version manager (tfenv/switch replacement)
 
@@ -101,6 +97,5 @@ if OS.mac?
   # Mac App Store (only available here, no cask alternative)
   mas "Unsplash Wallpapers", id: 1284863847        # Wallpaper app
   mas "Amphetamine", id: 937984704                 # Keep Mac awake
-  mas "Azure VPN Client", id: 1553936137           # Azure VPN
   
 end

@@ -9,9 +9,6 @@ compinit
 autoload bashcompinit
 bashcompinit
 
-# ─── Azure CLI Completion ────────────────────────────────────────
-test -f /opt/homebrew/share/zsh/site-functions/_az && source /opt/homebrew/share/zsh/site-functions/_az
-
 # ─── kubectl Completion ──────────────────────────────────────────
 if command -v kubectl &> /dev/null; then
   source <(kubectl completion zsh)
