@@ -123,7 +123,7 @@ fi
 # ─── Rex host directory ─────────────────────────────────────────
 # Clients read the live host list from the Tailscale-backed Rex home.
 # The home server (maquina) keeps using its local socket.
-[[ "$(hostname)" != "maquina" ]] && export REX_HOME="${REX_HOME:-https://rex.tail313b2e.ts.net}"
+[[ "$(hostname)" != "maquina" ]] && export REX_HOME="${REX_HOME:-https://maquina.tail313b2e.ts.net}"
 
 # ─── Local overrides (machine-specific, not tracked) ────────────
 

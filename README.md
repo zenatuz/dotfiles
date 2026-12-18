@@ -307,7 +307,7 @@ file. Clients read the live list by pointing `REX_HOME` at the Tailscale-backed
 Rex endpoint:
 
 ```bash
-export REX_HOME=https://rex.tail313b2e.ts.net
+export REX_HOME=https://maquina.tail313b2e.ts.net
 rex hosts list
 ```
 

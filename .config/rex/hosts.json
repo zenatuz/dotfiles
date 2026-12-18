@@ -24,10 +24,10 @@
         "id": "host:01a28488-5064-7324-a250-5aabce9ae933",
         "label": "maquina",
         "endpoints": [
-          "https://rex.tail313b2e.ts.net"
+          "https://maquina.tail313b2e.ts.net"
         ],
         "added_from": "maquina",
-        "updated_at": "2026-12-17T15:04:15.718403002Z"
+        "updated_at": "2026-12-18T08:11:56.341073167Z"
       },
       "from": "home",
       "held": false
