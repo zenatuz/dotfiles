@@ -22,6 +22,8 @@ Library/LaunchAgents/dev.local.litellm.plist
 
 # Local-only runtime / secrets
 .config/litellm/config.yaml
+.config/litellm/master_key
+.config/litellm/opencode.key
 .ssh/config
 .ssh/*.pem
 
