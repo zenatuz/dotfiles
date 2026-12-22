@@ -127,5 +127,17 @@
       "model": "litellm/gpt-6-astra",
       "template": "$ARGUMENTS"
     }
+  },
+  "instructions": [
+    "~/.config/opencode/AGENTS.caveman.md"
+  ],
+  "permission": {
+    "skill": {
+      "caveman": "allow",
+      "caveman-commit": "allow",
+      "caveman-review": "allow",
+      "caveman-help": "allow",
+      "caveman-compress": "allow"
+    }
   }
 }

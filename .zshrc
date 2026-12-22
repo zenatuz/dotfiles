@@ -9,9 +9,6 @@ compinit
 autoload bashcompinit
 bashcompinit
 
-# ─── Azure CLI Completion ────────────────────────────────────────
-test -f /opt/homebrew/share/zsh/site-functions/_az && source /opt/homebrew/share/zsh/site-functions/_az
-
 # ─── kubectl Completion ──────────────────────────────────────────
 if command -v kubectl &> /dev/null; then
   source <(kubectl completion zsh)
@@ -54,8 +51,12 @@ test -f ~/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
   && source ~/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 # ─── fzf (key bindings + completions) ─────────────────────────────
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 export FZF_DEFAULT_OPTS='--color=fg:#111827,bg:#f5f7fb,hl:#1d4ed8,fg+:#111827,bg+:#dbeafe,hl+:#1d4ed8,info:#374151,prompt:#111827,pointer:#111827,marker:#111827,spinner:#111827,header:#475569'
+if [ -f ~/.fzf.zsh ]; then
+  source ~/.fzf.zsh
+elif command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh)
+fi
 
 # ─── History ──────────────────────────────────────────────────────
 SAVEHIST=10000
@@ -66,19 +67,6 @@ chmod 600 "$HISTFILE"
 
 # ─── Aliases & Functions ─────────────────────────────────────────
 # opencode e pi rodam DIRETO, resolvidos do PATH (nvm).
-#
-# Antes havia `alias opencode="$HOME/bin/ run opencode"`, que
-# embrulhava toda sessão em : a memória capturava sempre e, com
-# o MCP ligado, o schema de 25 tools (~15k tokens) entrava em todo
-# request. Custo fixo que não compensa na maioria dos projetos.
-#
-# Para usar COM memória — só faz sentido nos projetos onde ela importa,
-# e lá o opencode.json do projeto liga o MCP de volta:
-#
-#     opencode-mem        em vez de        opencode
-#     pi-mem              em vez de        pi
-#
-# Reverter: ~/.zshrc.bak-<data>
 test -f ~/.zsh/zsh-custom.sh && source ~/.zsh/zsh-custom.sh
 
 # ─── SSH Agent ───────────────────────────────────────────────────
@@ -93,18 +81,16 @@ fi
 bindkey "^[[H" beginning-of-line
 bindkey "^[[F" end-of-line
 
-# ─── PATH ────────────────────────────────────────────────────────
-# Keep ~/bin first so personal wrappers win over system tools.
-export PATH="$HOME/bin:$PATH"
-
 # ─── Azure DevOps PAT env loader ──────────────────────────────────
-# Load local secrets only if the file exists. This keeps shell startup safe
-# when a workstation does not have a PAT configured yet.
+# Load local secrets only if the file exists (nothing is stored in this repo).
 if [[ -f "$HOME/.ado.env" ]]; then
   set -a
   source "$HOME/.ado.env"
   set +a
 fi
+
+# ─── Docker default platform (linux/amd64 on Apple Silicon) ──────
+export DOCKER_DEFAULT_PLATFORM=linux/amd64
 
 # ─── Brew (macOS ARM / Linux) ────────────────────────────────────
 test -d /opt/homebrew && eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -124,42 +110,50 @@ fi
 if command -v zoxide &> /dev/null; then
   eval "$(zoxide init zsh)"
 fi
-# ─── Local overrides (machine-specific, not tracked) ────────────
-# aikido-endpoint-cert-config-start
-[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
-# aikido-endpoint-curl-cert-config-end
+
+# ─── MySQL Client ────────────────────────────────────────────────
+test -d /opt/homebrew/opt/mysql-client/ \
+  && export PATH="/opt/homebrew/opt/mysql-client/bin:$PATH"
+
+# ─── Colima auto-start (macOS only) ──────────────────────────────
+# On Linux the Docker daemon runs natively, so don't route docker through Colima.
+if [[ "$OSTYPE" == "darwin"* ]]; then
+  docker() {
+    if [ -S "$HOME/.colima/default/docker.sock" ]; then
+      command docker "$@"
+    else
+      echo "Starting Colima..." >&2
+      colima start || return 1
+      command docker "$@"
+    fi
+  }
+fi
+# ─── End Colima auto-start ─────────────────────────────────────
+
+# ─── Rex host directory ─────────────────────────────────────────
+# Clients read the live host list from the Tailscale-backed Rex home.
+# The home server (maquina) keeps using its local socket.
+[[ "$(hostname)" != "maquina" ]] && export REX_HOME="${REX_HOME:-https://maquina.tail313b2e.ts.net}"
 
 # ─── Token Optimization (rtk, caveman) ─────────────────────────────
-
 # rtk — shell command aliases (compresses shell output for LLM context)
 test -d "$HOME/.config/token-optimization" && source "$HOME/.config/token-optimization/rtk.aliases.zsh"
 # ─── End Token Optimization ─────────────────────────────────────
 
+# ─── Rancher Desktop (managed block, keep) ──────────────────────
 ### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
 export PATH="$HOME/.rd/bin:$PATH"
 ### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
+
+# ─── nvm (no install/alias writes at startup) ───────────────────
 export NVM_DIR="$HOME/.nvm"
 [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
-# Keep the Node version stable for global tools like `opencode`
 if command -v nvm >/dev/null 2>&1; then
-  nvm alias default 24 >/dev/null 2>&1 || true
-  nvm use 24 >/dev/null 2>&1 || { nvm install 24 >/dev/null 2>&1 && nvm use 24 >/dev/null 2>&1; }
+  nvm use 24 >/dev/null 2>&1 || true
 fi
-# Added by Antigravity CLI installer
-export PATH="$HOME/.local/bin:$PATH"
-# aikido-endpoint-pip-cert-config-start
-# Allow Python package managers to trust the SafeChain MITM CA while preserving user-provided roots.
-export PIP_CERT="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-pip-combined-ca.pem"
-export REQUESTS_CA_BUNDLE="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-pip-combined-ca.pem"
-export POETRY_CERTIFICATES_PYPI_CERT="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-pip-combined-ca.pem"
-export UV_SYSTEM_CERTS=true
-# aikido-endpoint-pip-cert-config-end
-# aikido-endpoint-ruby-cert-config-start
-# Allow Ruby Bundler to trust the SafeChain MITM CA while preserving public roots.
-export BUNDLE_SSL_CA_CERT="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-ruby-combined-ca.pem"
-# aikido-endpoint-ruby-cert-config-end
-# aikido-endpoint-curl-cert-config-v2-start
-# Allow curl and other OpenSSL-linked tools to trust the SafeChain MITM CA while preserving the system roots.
-export SSL_CERT_FILE="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-openssl-combined-ca.pem"
-export CURL_CA_BUNDLE="/Library/Application Support/AikidoSecurity/EndpointProtection/run/endpoint-protection-openssl-combined-ca.pem"
-# aikido-endpoint-curl-cert-config-v2-end
+
+# ─── PATH (~/bin first; then user tool dirs) ────────────────────
+export PATH="$HOME/bin:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+
+# ─── Machine-local overrides (not tracked) ──────────────────────
+test -f ~/.zshrc.local && source ~/.zshrc.local

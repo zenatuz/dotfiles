@@ -1,7 +1,7 @@
 # Zenatuz Dotfiles 🚀
 
 Personal dotfiles for **DevOps Engineer** — macOS (primary), Linux (secondary).  
-Terminal: **Ghostty** + **Starship** prompt with Kubernetes, Azure, Terraform modules.
+Terminal: **Ghostty** + **Starship** prompt with Kubernetes, Terraform modules.
 
 ## Quick Install (fresh machine)
 
@@ -39,6 +39,58 @@ export BUNDLE_SSL_CA_CERT="/Library/Application Support/AikidoSecurity/EndpointP
 Other local override files (also gitignored):
 - `~/.gitconfig.local` — machine-specific git config
 - `~/.vimrc.local` — machine-specific vim settings
+
+## Git Clean/Smudge Filter: Corporate Certificate Stripping
+
+Some corporate tools (e.g., Aikido Security EDR) inject CA bundle variables directly into `~/.zshrc` on every shell spawn. These lines **should not** be committed, and they cannot be moved to `.zshrc.local` because the tool re-adds them automatically.
+
+The repo versions the pieces of a git clean/smudge filter:
+
+- `.gitattributes` → maps `.zshrc` to the `aikido` filter (`.zshrc filter=aikido`)
+- `.config/yadm/filters/aikido.zsh` → the clean script that removes EDR certificate lines
+
+**Nothing here is active automatically.** Git only runs the filter on a machine where `filter.aikido.clean` and `filter.aikido.smudge` are configured. The repo does not provide that driver configuration (`.gitconfig` is intentionally not tracked, to avoid colliding with the local `~/.gitconfig`). So on a fresh clone, a non-configured filter may not run at all, and `.zshrc` can be staged with EDR lines still in it.
+
+**Per-machine setup (required before relying on it):**
+
+1. Make sure the script exists at `~/.config/yadm/filters/aikido.zsh` and review its contents before using it.
+2. Configure the driver in your own git config (for example, in `~/.gitconfig.local`), pointing `clean` at the script and `smudge` at `cat`.
+3. Test it: stage a `.zshrc` containing an EDR line and check that the staged content (`git show :.zshrc` or `yadm diff --cached`) no longer contains it.
+
+**Always review staged content.** Before committing or pushing, check the staged version of `.zshrc` (`yadm diff --cached .zshrc`) for certificate or EDR lines. Do not assume the filter ran.
+
+The working copy on disk is not modified by the filter. `yadm status` may therefore show `.zshrc` as modified when the working copy has EDR lines and the staged copy does not.
+
+## OpenCode
+
+The global OpenCode configuration is stored at `~/.config/opencode/opencode.json`,
+with custom skills under `~/.config/opencode/skills/`. Machine-local secrets such as
+`~/.config/opencode/service.json` are not versioned.
+
+The global config `~/.config/opencode/opencode.json` is tracked. It defines the
+`litellm` provider (model list, the `smart` auto-router, per-model limits) and a
+few fixed-model slash commands (`/tf`, `/dbg`, `/cheap`, `/ast`). It contains no
+secrets: the API key is read from `~/.config/litellm/master_key`.
+
+MCP servers (Atlassian, Azure DevOps, Microsoft Learn, Terraform) live in the
+untracked `~/.config/opencode/opencode.jsonc` and are all **disabled by
+default**, because every enabled MCP adds its tool schema to every request.
+Enable only what a project needs in that project's `opencode.json`:
+
+```json
+{ "mcp": { "terraform": { "enabled": true } } }
+```
+
+Authenticate when you enable one:
+
+```bash
+az login
+opencode mcp auth atlassian
+```
+
+Azure DevOps uses a PAT read from `PERSONAL_ACCESS_TOKEN`; HCP Terraform needs
+`TFE_ADDRESS` and `TFE_TOKEN`. Keep those in the shell environment or a secret
+manager, never in tracked configuration.
 
 ## Rex and VS Code
 
@@ -83,6 +135,53 @@ before connecting. The installer does not create SSH configuration or trust
 host keys. If port `49189` is already used by another process, the action fails.
 The forward belongs to the Rex session used to create it; closing that session
 can disconnect VS Code. Other remote hosts are not configured by this action.
+
+## Rex Server (Linux)
+
+Rex is installed from the official package repository and runs as a personal
+server (`rex server install`). Tracked configuration:
+
+- `~/.config/systemd/user/rex.service.d/tailscale.conf` - drop-in that runs
+  `rex server run --tailscale`.
+- `~/.config/xdg-terminals.list` - sets Rex Rune (`dev.shuv.rex-rune.desktop`)
+  as the default terminal through `xdg-terminal-exec`.
+
+Enable the personal server socket at boot with `systemctl --user enable --now rex.socket`.
+
+OpenCode keeps its secrets in `~/.config/opencode/service.json`, which is
+machine-local and must not be committed.
+
+## SwiftBar Plugins
+
+SwiftBar plugins are stored in `~/.swiftbar`:
+
+- `check-network.3s.sh` — monitors gateway, internet, and DNS connectivity
+
+For the DeepSeek plugin, create a local environment file:
+
+```bash
+cp ~/.swiftbar/.env.example ~/.swiftbar/.env
+# Edit ~/.swiftbar/.env and set DEEPSEEK_API_KEY
+```
+
+`.env`, `.env.*`, and local credential files must never be committed. Commit
+only sanitized templates such as `.env.example`.
+
+## Token Optimization (rtk)
+
+[rtk](bin/rtk) (Reduced Token Kit) wraps common commands so their output uses
+less LLM context. It strips ANSI escapes, truncates output to 500 lines
+(`RTK_MAX_LINES`), limits lines to 2000 characters (`RTK_MAX_LINE_LEN`), and
+collapses consecutive blank lines (`RTK_SQUASH_BLANKS`).
+
+- `bin/rtk` — the wrapper script, on `PATH` via `~/bin`.
+- `.config/token-optimization/rtk.aliases.zsh` — aliases loaded by `.zshrc`:
+  `ls`, `find`, `git` (`gs`, `gl`, `gd`, `ga`, `gc`, `gp`, `gpl`), `grep`,
+  `pytest`, `jest`, `cargo-*`, `docker-ps`, `docker-logs`, `kubectl-pods`,
+  `kubectl-logs`.
+- Prefix a command with `\` to bypass rtk (e.g. `\ls`, `\git status`).
+- Only active in interactive zsh sessions; `cat` uses `bat` and `rg` is plain
+  ripgrep (not wrapped by rtk).
 
 ## Local LiteLLM Proxy (machine-specific)
 
@@ -171,45 +270,6 @@ PostgreSQL while they exist makes it wait for its 60s smart-shutdown timeout and
 then die uncleanly (crash recovery on the next start). Stopping LiteLLM first
 cuts a full restart from ~85s to ~25s.
 
-## OpenCode
-
-The global config `~/.config/opencode/opencode.json` is tracked. It defines the
-`litellm` provider (model list, the `smart` auto-router, per-model limits) and a
-few fixed-model slash commands (`/tf`, `/dbg`, `/cheap`, `/ast`). It contains no
-secrets: the API key is read from `~/.config/litellm/master_key`.
-
-MCP servers (Atlassian, Azure DevOps, Microsoft Learn, Terraform) live in the
-untracked `~/.config/opencode/opencode.jsonc` and are all **disabled by
-default**, because every enabled MCP adds its tool schema to every request.
-Enable only what a project needs in that project's `opencode.json`:
-
-```json
-{ "mcp": { "terraform": { "enabled": true } } }
-```
-
-Authenticate when you enable one:
-
-```bash
-az login
-opencode mcp auth atlassian
-```
-
-Azure DevOps uses a PAT read from `PERSONAL_ACCESS_TOKEN`; HCP Terraform needs
-`TFE_ADDRESS` and `TFE_TOKEN`. Keep those in the shell environment or a secret
-manager, never in tracked configuration.
-
-## SwiftBar Plugins
-
-SwiftBar plugins are stored in `~/.swiftbar`:
-
-- `check-network.3s.sh` — monitors gateway, internet, and DNS connectivity
-
-Plugins that need credentials read them from an untracked `~/.swiftbar/.env`
-(template: `.env.example`).
-
-`.env`, `.env.*`, and local credential files must never be committed. Commit
-only sanitized templates such as `.env.example`.
-
 ## Archived Git Branches
 
 Retired work-in-progress branches can be cleared from the local branch list
@@ -266,7 +326,7 @@ recoverable from this machine until it is pushed as a real branch or a tag.
 | Tool | What | Why |
 |------|------|-----|
 | [Ghostty](https://ghostty.org/) | Terminal emulator | GPU-accelerated, native macOS |
-| [Starship](https://starship.rs/) | Prompt | Kubernetes, Azure, Terraform modules |
+| [Starship](https://starship.rs/) | Prompt | Kubernetes, Terraform modules |
 | [eza](https://eza.rocks/) | `ls` replacement | Icons, colors, tree view |
 | [zoxide](https://github.com/ajeetdsouza/zoxide) | Smarter `cd` | Learn your habits, jump anywhere |
 | [bat](https://github.com/sharkdp/bat) | `cat` replacement | Syntax highlighting, line numbers |
@@ -275,8 +335,9 @@ recoverable from this machine until it is pushed as a real branch or a tag.
 | [fzf](https://github.com/junegunn/fzf) | Fuzzy finder | Ctrl+R, Ctrl+T, fuzzy everything |
 | [mcfly](https://github.com/cantino/mcfly) | Shell history | Smart suggestions with AI |
 | [git-delta](https://github.com/dandavison/delta) | Git diff | Syntax-highlighted, side-by-side |
+| [rtk](bin/rtk) | Reduced Token Kit | Compresses shell output for LLM context |
 
-### Kubernetes & Cloud (Azure)
+### Kubernetes & Cloud
 
 | Tool | What | Why |
 |------|------|-----|
@@ -294,7 +355,6 @@ recoverable from this machine until it is pushed as a real branch or a tag.
 | [trivy](https://github.com/aquasecurity/trivy) | Container/vuln scanner | Scan images, IaC, repos |
 | [dive](https://github.com/wagoodman/dive) | Docker image layers | Inspect layer efficiency |
 | [kind](https://kind.sigs.k8s.io/) | K8s in Docker | Local clusters for testing |
-| [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/) | Azure resource management | CLI for Azure + resource export |
 
 ### Infrastructure as Code
 
@@ -304,7 +364,6 @@ recoverable from this machine until it is pushed as a real branch or a tag.
 | [terraform-docs](https://terraform-docs.io/) | Auto-generate Terraform docs | Always-updated module docs |
 | [terraform-ls](https://github.com/hashicorp/terraform-ls) | Terraform Language Server | Autocomplete + validation in editor |
 | [checkov](https://www.checkov.io/) | IaC security scanning | Catch misconfigs in TF/K8s/YAML |
-| [aztfexport](https://github.com/Azure/aztfexport) | Export Azure resources | Import existing infra to Terraform |
 
 ### macOS Apps (via Brew Bundle)
 
@@ -320,7 +379,6 @@ recoverable from this machine until it is pushed as a real branch or a tag.
 | [Thaw](https://github.com/matthewlawson/thaw) | Menu bar manager | Organize menu bar icons (Ice alternative) |
 | [MonitorControl](https://github.com/MonitorControl/MonitorControl) | External monitor controls | Brightness/volume for non-Apple displays |
 | [Amphetamine](https://apps.apple.com/app/id937984704) | Keep Mac awake | Prevent sleep during long runs |
-| [Azure VPN Client](https://apps.apple.com/app/id1553936137) | Azure VPN | Connect to Azure VPN gateways |
 | [Microsoft Remote Desktop](https://apps.microsoft.com/detail/9WZDNCRFJ3PS) | RDP client | Remote desktop to Windows VMs |
 
 > Full cask and Mac App Store list in [.brewfile](.brewfile) (browserosaurus, meetingbar, deepl, shottr, vipinator, Unsplash Wallpapers, and more).
@@ -364,7 +422,7 @@ cat ~/.local/state/colima/autostop.log
 The prompt is optimized for DevOps workflows with modules shown on demand:
 
 - **Left side**: username, hostname, directory, git, terraform, docker context, command duration, exit status
-- **Right side**: Kubernetes context (`󰥋`), Azure subscription (``), battery, time
+- **Right side**: Kubernetes context (`󰥋`), battery, time
 - **Transient prompt**: full prompt replaced by `❯` after pressing Enter (cleaner output)
 - **Notifications**: long-running commands (>30s) notify when terminal is unfocused
 
@@ -395,6 +453,37 @@ export PATH="$HOME/projects/my-tools:$PATH"
 # Example: work-specific aliases
 alias kprod="kubectx prod-cluster"
 ```
+
+### Rex hosts
+
+Rex keeps its host list on the home server (the `maquina` host), not in a client
+file. Clients read the live list by pointing `REX_HOME` at the Tailscale-backed
+Rex endpoint:
+
+```bash
+export REX_HOME=https://maquina.tail313b2e.ts.net
+rex hosts list
+```
+
+`.zshrc` sets this automatically on every machine except `maquina`, which keeps
+using its local socket. An existing `REX_HOME` value is left untouched, and
+`~/.zshrc.local` is sourced last so you can override it per machine. As an
+alternative to the environment variable, run `rex home set <endpoint>` once to
+persist the choice in the Rex client config.
+
+The committed snapshot at `.config/rex/hosts.json` is a reference/backup only.
+Rex has no `hosts import` command, so restoring that file does not repopulate a
+client — it is there to document what the live directory looked like. Refresh it
+from the home server when you want a current copy:
+
+```bash
+ssh -o BatchMode=yes 192.168.31.10 'rex hosts list --json' > .config/rex/hosts.json
+```
+
+A new machine needs three things: these dotfiles (installed via the script or
+`yadm clone`), a running Tailscale client on the same tailnet, and `REX_HOME`
+(pointed at the endpoint by `.zshrc`, or set with `rex home set`). Once those are
+in place, `rex hosts list` shows the same live list everywhere.
 
 ### Font
 
@@ -437,30 +526,39 @@ yadm pull
 
 ```
 .
-├── .brewfile            # Homebrew packages (macOS + Linux)
+├── .brewfile          # Homebrew packages (macOS + Linux)
 ├── .config/
-│   ├── colima/          # Colima auto-stop script + LaunchAgent plist
-│   ├── ghostty/config   # Ghostty terminal (theme, font, opacity)
-│   ├── nvim/init.vim    # Neovim (sources .vimrc)
+│   ├── ghostty/
+│   │   └── config     # Ghostty terminal config (theme, font, opacity)
+│   ├── nvim/
+│   │   └── init.vim   # Neovim config (sources .vimrc)
 │   ├── opencode/
-│   │   └── opencode.json  # LiteLLM provider, models, slash commands (no secrets)
-│   ├── rex/             # Rex action and VS Code tunnel helper (macOS)
-│   ├── starship.toml    # Starship prompt (k8s/azure/terraform)
-│   └── token-optimization/  # rtk aliases
-├── .editorconfig        # Editor settings
-├── .gitignore           # Ignore rules (local overrides, secrets, LaunchAgents)
-├── .helmlist            # Helm plugins
-├── .install.sh          # One-shot setup script
+│   │   ├── opencode.json # OpenCode configuration
+│   │   └── skills/       # OpenCode skills
+│   ├── systemd/user/
+│   │   └── rex.service.d/tailscale.conf
+│   ├── token-optimization/
+│   │   └── rtk.aliases.zsh # rtk shell aliases
+│   ├── rex/
+│   │   └── hosts.json # Rex host-list snapshot (reference/backup only)
+│   └── starship.toml     # Starship prompt with k8s/terraform
+├── bin/
+│   └── rtk            # Reduced Token Kit wrapper
+├── .editorconfig      # Editor settings
+├── .gitconfig         # Git configuration (with delta, aliases)
+├── .gitignore         # Git ignore rules
+├── .helmlist          # Helm plugins
+├── .install.sh        # One-shot setup script
+├── LICENSE            # MIT License
 ├── .swiftbar/
-│   ├── .env.example     # Sanitized credential template
-│   └── check-network.3s.sh
-├── .vimrc               # Vim/Neovim config
-├── .zsh/zsh-custom.sh   # Aliases & functions
-├── .zshrc               # Zsh configuration
-├── LICENSE
-└── README.md
+│   ├── .env.example    # Sanitized credential template
+│   └── *.sh             # SwiftBar plugins
+├── .vimrc             # Vim/Neovim config (line numbers, syntax, indentation)
+├── .zshrc             # Zsh configuration
+├── .zsh/
+│   └── zsh-custom.sh  # Aliases & functions
 ```
 
-Not tracked (machine-specific, see above): `~/.zshrc.local`, `~/.zsh/zsh-custom.local`,
-`~/.gitconfig` and `~/.gitconfig.local`, `~/.ssh/config`, `~/.config/litellm/`,
-`~/.config/opencode/opencode.jsonc`, and `~/Library/LaunchAgents/dev.local.litellm.plist`.
+Not tracked (machine-specific): `~/.ssh/config`, `~/.zshrc.local`, `~/.zsh/zsh-custom.local`,
+`~/.gitconfig.local`, `~/.config/litellm/`, `~/.config/opencode/opencode.jsonc`, and
+`~/Library/LaunchAgents/dev.local.litellm.plist`.

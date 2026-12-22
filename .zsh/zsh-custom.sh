@@ -62,7 +62,7 @@ alias h="history"
 alias hg="history | grep"
 alias path='echo "${PATH//:/\n}"'
 alias update="brew update && brew upgrade && brew cleanup"
-alias ip="curl -s https://checkip.amazonaws.com 2>/dev/null || echo 'checkip unavailable'"
+alias publicip="curl -s https://api.ipify.org 2>/dev/null || echo 'publicip unavailable'"
 alias localip="ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print \$1}'"
 alias ports="lsof -i -P -n | grep LISTEN"
 

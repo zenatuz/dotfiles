@@ -191,6 +191,23 @@ EOF
 }
 
 # ─── Step 3: ZSH plugins (zsh-autosuggestions, syntax-highlighting) ─
+set_default_shell() {
+    if [[ "$OSTYPE" != "linux-gnu"* ]] || ! command_exists zsh; then
+        return 0
+    fi
+
+    local zsh_path current_shell
+    zsh_path="$(command -v zsh)"
+    current_shell="$(getent passwd "$USER" | cut -d: -f7)"
+    if [[ "$current_shell" == "$zsh_path" ]]; then
+        echo "  zsh is already the default shell."
+        return 0
+    fi
+
+    echo "  Setting default shell to zsh..."
+    sudo chsh -s "$zsh_path" "$USER" || echo "  ⚠️  Could not change default shell; run: chsh -s $zsh_path"
+}
+
 install_zsh_plugins() {
     print_header "Installing ZSH plugins"
 
@@ -340,13 +357,13 @@ clone_dotfiles() {
         else
             echo "  Cloning dotfiles with yadm (force)..."
             echo "  (Backup was taken earlier — existing tracked files will be overwritten.)"
-            yadm clone --branch "$DOTFILES_BRANCH" --force "$DOTFILES_REPO"
+            yadm clone "$DOTFILES_REPO" -f -b "$DOTFILES_BRANCH"
         fi
     else
         echo "  yadm not installed yet. Installing..."
         brew install yadm
         echo "  Cloning dotfiles with yadm (force)..."
-        yadm clone --force "$DOTFILES_REPO"
+        yadm clone "$DOTFILES_REPO" -f
     fi
 }
 
@@ -371,6 +388,20 @@ check_rex_setup() {
     fi
     echo "  For docker-minipc, set up the machine-specific SSH alias and trusted host key."
     echo "  See the Rex section in ~/README.md; this installer does not change ~/.ssh/config."
+}
+
+
+install_mrtab() {
+    if [[ "$OSTYPE" != "darwin"* ]]; then return 0; fi
+    if [[ -d "/Applications/MrTab.app" ]]; then
+        echo "  MrTab already installed."
+        return 0
+    fi
+    echo "  Installing MrTab (window switcher)..."
+    curl -L https://github.com/andrecarlucci/mrtab/releases/latest/download/MrTab.tar.gz \
+      | tar -xz -C /Applications 2>/dev/null && \
+      echo "  MrTab installed to /Applications/MrTab.app" || \
+      echo "  ⚠️  MrTab install failed. Install manually: open /Applications/MrTab.app"
 }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -399,12 +430,14 @@ backup_dotfiles
 ensure_git_identity
 install_brew
 install_zsh_plugins
+set_default_shell
 install_starship
-install_helm_plugins
 create_local_configs
 clone_dotfiles
 install_brew_packages
 check_rex_setup
+install_helm_plugins
+install_mrtab
 
 echo ""
 echo "  ╔══════════════════════════════════════════╗"

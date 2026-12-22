@@ -14,7 +14,7 @@ $cmd_duration\
 $jobs\
 $status\
 $fill\
-$azure|$kubernetes|$time\
+$kubernetes|$time\
 $line_break\
 $username\
 $hostname\
@@ -66,13 +66,6 @@ disabled = false
 disabled = false
 symbol = "󱃾"
 format = '[$symbol]($style) $context'
-style = "bold text"
-
-# ─── Azure ────────────────────────────────────────────────────
-[azure]
-disabled = false
-symbol = ""
-format = '[$symbol]($style) $subscription'
 style = "bold text"
 
 # ─── Terraform ────────────────────────────────────────────────
