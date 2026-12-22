@@ -67,10 +67,11 @@ The global OpenCode configuration is stored at `~/.config/opencode/opencode.json
 with custom skills under `~/.config/opencode/skills/`. Machine-local secrets such as
 `~/.config/opencode/service.json` are not versioned (listed in `.gitignore`).
 
-The tracked `~/.config/opencode/opencode.json` defines the `litellm` provider
-(model list, the `smart` auto-router, per-model limits) and four fixed-model
-slash commands (`/tf`, `/dbg`, `/cheap`, `/ast`). It contains no secrets: the
-API key is read from a file, `~/.config/litellm/master_key`.
+The tracked OpenCode V2 configuration defines the `litellm` provider, the
+`smart` auto-router, model limits and permissions. It reads the API key from
+`~/.config/litellm/opencode.key`, which is not tracked. The optional local
+instruction files `cli-routing.md` and `docs-writing.md` are also not tracked;
+restore them separately if needed.
 
 MCP servers are not part of the tracked configuration. Any local MCP settings
 live in `~/.config/opencode/opencode.jsonc`, which is **not** versioned and is
@@ -184,6 +185,7 @@ tracked:
 | OpenCode provider (`litellm`) | `~/.config/opencode/opencode.json` | yes, key read from a file |
 | Proxy config (models, router) | `~/.config/litellm/config.yaml` | no |
 | Master key | `~/.config/litellm/master_key` (`chmod 600`) | no |
+| OpenCode API key | `~/.config/litellm/opencode.key` (`chmod 600`) | no |
 | LaunchAgent | `~/Library/LaunchAgents/dev.local.litellm.plist` | no |
 | `restart_litellm` helper | `~/.zsh/zsh-custom.local` | no |
 
@@ -211,10 +213,11 @@ logs in `~/.local/state/litellm/{out,err}.log`. It needs `LITELLM_MASTER_KEY`
 and `SSL_CERT_FILE` if the machine uses a corporate CA (launchd does **not**
 read `~/.zshrc.local`).
 
-OpenCode reads the key without it ever appearing in the tracked config:
+Provision a key accepted by the proxy in `~/.config/litellm/opencode.key`
+separately and restrict access to that file. OpenCode reads it through:
 
 ```json
-"apiKey": "{file:~/.config/litellm/master_key}"
+"apiKey": "{file:~/.config/litellm/opencode.key}"
 ```
 
 ### `restart_litellm`
