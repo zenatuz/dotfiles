@@ -140,11 +140,6 @@ export PATH="$HOME/.rd/bin:$PATH"
 ### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
 export NVM_DIR="$HOME/.nvm"
 [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
-# Keep the Node version stable for global tools like `opencode`
-if command -v nvm >/dev/null 2>&1; then
-  nvm alias default 24 >/dev/null 2>&1 || true
-  nvm use 24 >/dev/null 2>&1 || { nvm install 24 >/dev/null 2>&1 && nvm use 24 >/dev/null 2>&1; }
-fi
 # Added by Antigravity CLI installer
 export PATH="$HOME/.local/bin:$PATH"
 # aikido-endpoint-pip-cert-config-start
