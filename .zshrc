@@ -9,6 +9,9 @@ compinit
 autoload bashcompinit
 bashcompinit
 
+# ─── Azure CLI Completion ────────────────────────────────────────
+test -f /opt/homebrew/share/zsh/site-functions/_az && source /opt/homebrew/share/zsh/site-functions/_az
+
 # ─── kubectl Completion ──────────────────────────────────────────
 if command -v kubectl &> /dev/null; then
   source <(kubectl completion zsh)
@@ -148,10 +151,6 @@ export PATH="$HOME/.rd/bin:$PATH"
 # ─── nvm (no install/alias writes at startup) ───────────────────
 export NVM_DIR="$HOME/.nvm"
 [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
-if command -v nvm >/dev/null 2>&1; then
-  nvm use 24 >/dev/null 2>&1 || true
-fi
-
 # ─── PATH (~/bin first; then user tool dirs) ────────────────────
 export PATH="$HOME/bin:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 

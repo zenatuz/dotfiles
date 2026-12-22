@@ -345,7 +345,13 @@ clone_dotfiles() {
             echo "  yadm repo already exists. Updating..."
 
             # Never discard staged or unstaged dotfiles when updating.
-            if [[ -n "$(yadm status --porcelain --untracked-files=no)" ]]; then
+            # A failed status check must abort: empty output is not proof of a clean tree.
+            local dirty_files
+            if ! dirty_files="$(yadm status --porcelain --untracked-files=no)"; then
+                echo "  ERROR: could not read yadm status. Update aborted; nothing was changed."
+                return 1
+            fi
+            if [[ -n "$dirty_files" ]]; then
                 echo "  ERROR: yadm has staged or unstaged changes. Commit or stash them before updating."
                 return 1
             fi
@@ -355,15 +361,27 @@ clone_dotfiles() {
                 return 1
             fi
         else
-            echo "  Cloning dotfiles with yadm (force)..."
-            echo "  (Backup was taken earlier — existing tracked files will be overwritten.)"
-            yadm clone "$DOTFILES_REPO" -f -b "$DOTFILES_BRANCH"
+            echo "  Cloning dotfiles with yadm (branch: $DOTFILES_BRANCH)..."
+            echo "  (Backup was taken earlier. The clone does NOT use force: if existing files"
+            echo "   conflict with tracked files, yadm stops and they must be resolved manually.)"
+            if ! yadm clone "$DOTFILES_REPO" -b "$DOTFILES_BRANCH"; then
+                echo "  ERROR: yadm clone failed. Check for conflicting existing files."
+                echo "  The yadm repository may remain at $yadm_repo even though checkout did not finish."
+                echo "  Inspect the repository and resolve the checkout manually before retrying."
+                return 1
+            fi
         fi
     else
         echo "  yadm not installed yet. Installing..."
         brew install yadm
-        echo "  Cloning dotfiles with yadm (force)..."
-        yadm clone "$DOTFILES_REPO" -f
+        echo "  Cloning dotfiles with yadm (branch: $DOTFILES_BRANCH)..."
+        echo "  (No force: conflicting existing files must be resolved manually.)"
+        if ! yadm clone "$DOTFILES_REPO" -b "$DOTFILES_BRANCH"; then
+            echo "  ERROR: yadm clone failed. Check for conflicting existing files."
+            echo "  The yadm repository may remain even though checkout did not finish."
+            echo "  Inspect the repository and resolve the checkout manually before retrying."
+            return 1
+        fi
     fi
 }
 
@@ -380,8 +398,9 @@ check_rex_setup() {
         return 0
     fi
 
-    if ! command_exists rex; then
-        echo "  Install Rex separately and make its CLI available as /opt/homebrew/bin/rex for remote access."
+    if [[ ! -x "/opt/homebrew/bin/rex" ]]; then
+        echo "  Rex CLI not found as an executable at /opt/homebrew/bin/rex."
+        echo "  Install Rex separately and make its CLI available at that path for remote access."
     fi
     if [[ ! -x "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ]]; then
         echo "  Install Visual Studio Code in /Applications to use Open in VS Code."

@@ -65,32 +65,21 @@ The working copy on disk is not modified by the filter. `yadm status` may theref
 
 The global OpenCode configuration is stored at `~/.config/opencode/opencode.json`,
 with custom skills under `~/.config/opencode/skills/`. Machine-local secrets such as
-`~/.config/opencode/service.json` are not versioned.
+`~/.config/opencode/service.json` are not versioned (listed in `.gitignore`).
 
-The global config `~/.config/opencode/opencode.json` is tracked. It defines the
-`litellm` provider (model list, the `smart` auto-router, per-model limits) and a
-few fixed-model slash commands (`/tf`, `/dbg`, `/cheap`, `/ast`). It contains no
-secrets: the API key is read from `~/.config/litellm/master_key`.
+The tracked `~/.config/opencode/opencode.json` defines the `litellm` provider
+(model list, the `smart` auto-router, per-model limits) and four fixed-model
+slash commands (`/tf`, `/dbg`, `/cheap`, `/ast`). It contains no secrets: the
+API key is read from a file, `~/.config/litellm/master_key`.
 
-MCP servers (Atlassian, Azure DevOps, Microsoft Learn, Terraform) live in the
-untracked `~/.config/opencode/opencode.jsonc` and are all **disabled by
-default**, because every enabled MCP adds its tool schema to every request.
-Enable only what a project needs in that project's `opencode.json`:
-
-```json
-{ "mcp": { "terraform": { "enabled": true } } }
-```
-
-Authenticate when you enable one:
-
-```bash
-az login
-opencode mcp auth atlassian
-```
-
-Azure DevOps uses a PAT read from `PERSONAL_ACCESS_TOKEN`; HCP Terraform needs
-`TFE_ADDRESS` and `TFE_TOKEN`. Keep those in the shell environment or a secret
-manager, never in tracked configuration.
+MCP servers are not part of the tracked configuration. Any local MCP settings
+live in `~/.config/opencode/opencode.jsonc`, which is **not** versioned and is
+**not** ignored automatically by this repository, so do not assume that it is.
+Those settings are not restored by yadm; recreate them manually on each machine.
+If they contain internal URLs, account names, or other internal data, keep them
+outside the repository. For the MCP configuration schema, consult the official
+OpenCode documentation at https://opencode.ai/docs/mcp-servers, since the schema
+has changed across versions.
 
 ## Rex and VS Code
 

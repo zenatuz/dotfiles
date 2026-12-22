@@ -14,7 +14,9 @@ $cmd_duration\
 $jobs\
 $status\
 $fill\
-$kubernetes|$time\
+${custom.azure_context}\
+${custom.kubernetes_context}\
+$time\
 $line_break\
 $username\
 $hostname\
@@ -61,12 +63,28 @@ diverged   = "[↕](mauve)"
 [git_metrics]
 disabled = false
 
-# ─── Kubernetes ───────────────────────────────────────────────
+# ─── Azure / Kubernetes context ───────────────────────────────
+# Native modules are hidden because they otherwise read global contexts.
 [kubernetes]
-disabled = false
-symbol = "󱃾"
-format = '[$symbol]($style) $context'
-style = "bold text"
+disabled = true
+
+[azure]
+disabled = true
+
+# Enable with `cloudprompt`, or automatically in relevant project dirs.
+[custom.azure_context]
+command = 'az account show --query name -o tsv 2>/dev/null'
+when = '[[ -n "$PROMPT_CLOUD" ]] || [[ -d .azure || -d .azdo || -f azure.yaml ]]'
+format = '[ $output]($style)|'
+style = 'bold text'
+shell = ['zsh', '-c']
+
+[custom.kubernetes_context]
+command = 'kubectl config current-context 2>/dev/null'
+when = '[[ -n "$PROMPT_CLOUD" ]] || [[ -f Chart.yaml || -f kustomization.yaml || -f skaffold.yaml || -d .kube ]]'
+format = '[󱃾 $output]($style)|'
+style = 'bold text'
+shell = ['zsh', '-c']
 
 # ─── Terraform ────────────────────────────────────────────────
 [terraform]

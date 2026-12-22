@@ -66,6 +66,20 @@ alias publicip="curl -s https://api.ipify.org 2>/dev/null || echo 'publicip unav
 alias localip="ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print \$1}'"
 alias ports="lsof -i -P -n | grep LISTEN"
 
+# ─── Starship cloud context ────────────────────────────────────────
+# Keep Azure/Kubernetes details hidden unless explicitly enabled.
+cloudprompt() {
+  export PROMPT_CLOUD=1
+}
+
+nocloudprompt() {
+  unset PROMPT_CLOUD
+}
+
+reload() {
+  exec zsh -l
+}
+
 # ─── Local overrides ───────────────────────────────────────────────
 [[ -f ~/.zsh/zsh-custom.local ]] && source ~/.zsh/zsh-custom.local
 

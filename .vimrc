@@ -19,8 +19,9 @@ imap <C-E> <End>
 vmap <C-E> <End>
 
 " fzf from Homebrew (works on both Intel and ARM Macs)
-if system("brew --prefix fzf 2>/dev/null") != ""
-  let $FZF_HOME = substitute(system("brew --prefix fzf"), '\n', '', '')
-  execute "set rtp+=" . $FZF_HOME
+if isdirectory("/opt/homebrew/opt/fzf")
+  set runtimepath+=/opt/homebrew/opt/fzf
+elseif isdirectory("/usr/local/opt/fzf")
+  set runtimepath+=/usr/local/opt/fzf
 endif
 
