@@ -40,6 +40,50 @@ Other local override files (also gitignored):
 - `~/.gitconfig.local` — machine-specific git config
 - `~/.vimrc.local` — machine-specific vim settings
 
+## Rex and VS Code
+
+The yadm checkout restores `~/.config/rex/init.lua` and `open-in-vscode.py`.
+Existing Rex configuration is included in the installer's backup. The action is
+macOS-specific and requires Rex and VS Code installed in `/Applications`.
+For remote access, it also expects the Rex CLI at `/opt/homebrew/bin/rex` and
+the VS Code **Remote - SSH** extension. Install Rex and the extension separately.
+The installer stops before updating an existing yadm checkout with staged or
+unstaged changes. Commit or stash those changes before running it again.
+
+In Rex, select a terminal and run **Open in VS Code** from the command palette,
+or press **Option+Command+V**. Local terminals use the foreground process's
+directory. Remote support is limited to the Rex host `docker-minipc`; its shell
+must report its directory via OSC 7. SSH sessions inside local terminals are
+not supported. Reload the config after checkout if Rex is already running:
+
+```bash
+rex config check
+rex config reload
+```
+
+For `docker-minipc`, create the following entry in the untracked `~/.ssh/config`.
+The action forwards local port `49189` to the remote SSH port through Rex; it
+does not require the Mac's Tailscale app. The Rex server and remote SSH service
+must be reachable, and the `docker-minipc` host must be configured in Rex.
+
+```sshconfig
+Host rex-docker-minipc
+  HostName 127.0.0.1
+  Port 49189
+  User zenatuz
+  IdentityFile ~/.ssh/id_ed25519_personal
+  IdentitiesOnly yes
+  HostKeyAlias 192.168.31.22
+  StrictHostKeyChecking yes
+```
+
+Provide the private key separately. Verify the server's host key through a
+trusted channel and add it to `~/.ssh/known_hosts` under the `HostKeyAlias`
+before connecting. The installer does not create SSH configuration or trust
+host keys. If port `49189` is already used by another process, the action fails.
+The forward belongs to the Rex session used to create it; closing that session
+can disconnect VS Code. Other remote hosts are not configured by this action.
+
 ## Local LiteLLM Proxy (machine-specific)
 
 A local [LiteLLM](https://docs.litellm.ai/) proxy routes OpenCode to the GitHub
@@ -400,6 +444,7 @@ yadm pull
 │   ├── nvim/init.vim    # Neovim (sources .vimrc)
 │   ├── opencode/
 │   │   └── opencode.json  # LiteLLM provider, models, slash commands (no secrets)
+│   ├── rex/             # Rex action and VS Code tunnel helper (macOS)
 │   ├── starship.toml    # Starship prompt (k8s/azure/terraform)
 │   └── token-optimization/  # rtk aliases
 ├── .editorconfig        # Editor settings

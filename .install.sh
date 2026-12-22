@@ -48,7 +48,7 @@ backup_dotfiles() {
     local backup_dir="$HOME/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
     local files_to_backup=(
         ".zshrc" ".zsh" ".config/starship.toml" ".vimrc"
-        ".config/ghostty/config" ".gitconfig" ".gitconfig.local" ".gitignore"
+        ".config/ghostty/config" ".config/rex" ".gitconfig" ".gitconfig.local" ".gitignore"
         ".editorconfig" ".brewfile" ".p10k.zsh"
     )
 
@@ -327,29 +327,15 @@ clone_dotfiles() {
         if [ -d "$yadm_repo" ]; then
             echo "  yadm repo already exists. Updating..."
 
-            # ── Clean worktree before pull ────────────────────────────
-            # The dotfiles .gitconfig has [rebase] autoStash = true, which
-            # makes `yadm pull` try to git-stash any dirty tracked files
-            # before rebasing. If the stash fails (corrupt refs, detached
-            # HEAD, etc.), the whole installer dies with `set -e`.
-            # Resetting first avoids this entirely — the backup step
-            # already saved everything, so no data is lost.
-            local yadm_dirty=false
-            if ! yadm diff --quiet 2>/dev/null; then
-                yadm_dirty=true
-                echo "  Working tree has local changes. Resetting tracked files..."
-                yadm reset --hard HEAD
+            # Never discard staged or unstaged dotfiles when updating.
+            if [[ -n "$(yadm status --porcelain --untracked-files=no)" ]]; then
+                echo "  ERROR: yadm has staged or unstaged changes. Commit or stash them before updating."
+                return 1
             fi
 
             if ! yadm pull; then
-                echo "  ⚠️  yadm pull failed. Backing up old repo and re-cloning..."
-                local yadm_backup="$HOME/.local/share/yadm-backup-$(date +%Y%m%d-%H%M%S)"
-                mv "$yadm_dir" "$yadm_backup"
-                echo "  Old yadm repo saved to: $yadm_backup"
-                echo "  Re-cloning with force (backup already saved everything)..."
-                yadm clone --branch "$DOTFILES_BRANCH" --force "$DOTFILES_REPO"
-            elif $yadm_dirty; then
-                echo "  yadm pull succeeded (worktree was dirty, now clean)."
+                echo "  ERROR: yadm pull failed. The existing repository was left in place."
+                return 1
             fi
         else
             echo "  Cloning dotfiles with yadm (force)..."
@@ -362,6 +348,29 @@ clone_dotfiles() {
         echo "  Cloning dotfiles with yadm (force)..."
         yadm clone --force "$DOTFILES_REPO"
     fi
+}
+
+# Rex configuration is checked out by yadm; SSH credentials stay local.
+check_rex_setup() {
+    [[ "$OSTYPE" == "darwin"* ]] || return 0
+
+    print_header "Checking Rex configuration"
+    if [[ -f "$HOME/.config/rex/init.lua" && -f "$HOME/.config/rex/open-in-vscode.py" ]]; then
+        echo "  Rex configuration is present in ~/.config/rex/."
+    else
+        echo "  Rex configuration is missing from the checked-out dotfiles."
+        echo "  Check that the selected branch contains .config/rex/."
+        return 0
+    fi
+
+    if ! command_exists rex; then
+        echo "  Install Rex separately and make its CLI available as /opt/homebrew/bin/rex for remote access."
+    fi
+    if [[ ! -x "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ]]; then
+        echo "  Install Visual Studio Code in /Applications to use Open in VS Code."
+    fi
+    echo "  For docker-minipc, set up the machine-specific SSH alias and trusted host key."
+    echo "  See the Rex section in ~/README.md; this installer does not change ~/.ssh/config."
 }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -395,6 +404,7 @@ install_helm_plugins
 create_local_configs
 clone_dotfiles
 install_brew_packages
+check_rex_setup
 
 echo ""
 echo "  ╔══════════════════════════════════════════╗"
