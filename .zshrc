@@ -150,6 +150,7 @@ export PATH="$HOME/.rd/bin:$PATH"
 
 # ─── nvm (no install/alias writes at startup) ───────────────────
 export NVM_DIR="$HOME/.nvm"
+# nvm uses the saved default alias without installing Node at shell startup.
 [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
 # ─── PATH (~/bin first; then user tool dirs) ────────────────────
 export PATH="$HOME/bin:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
