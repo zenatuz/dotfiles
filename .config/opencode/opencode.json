@@ -1,22 +1,125 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "litellm/smart",
+  "share": "disabled",
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "az *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "azd *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "docker *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tofu *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "helm *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "aws *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gcloud *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gh *",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "caveman",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "caveman-commit",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "caveman-review",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "caveman-help",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "caveman-compress",
+      "effect": "allow"
+    }
+  ],
+  "instructions": [
+    "~/.config/opencode/cli-routing.md",
+    "~/.config/opencode/docs-writing.md",
+    "~/.config/opencode/AGENTS.caveman.md"
+  ],
   "compaction": {
     "auto": true,
-    "prune": true,
-    "reserved": 20000
+    "keep": {
+      "tokens": 15000
+    },
+    "buffer": 20000
   },
-  "subagent_depth": 0,
-  "model": "litellm/smart",
-  "small_model": "litellm/claude-haiku-5.5",
-  "disabled_providers": [],
-  "share": "disabled",
-  "provider": {
+  "tool_output": {
+    "max_lines": 1200,
+    "max_bytes": 65536
+  },
+  "watcher": {
+    "ignore": [
+      "node_modules/**",
+      "dist/**",
+      "coverage/**",
+      ".git/**",
+      "**/.terraform/**",
+      "**/.venv/**"
+    ]
+  },
+  "experimental": {
+    "background_compaction": true
+  },
+  "agents": {
+    "title": {
+      "model": "litellm/gpt-6-luna"
+    }
+  },
+  "providers": {
     "litellm": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM (Copilot router)",
-      "options": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
         "baseURL": "http://127.0.0.1:4000/v1",
-        "apiKey": "{file:~/.config/litellm/master_key}"
+        "apiKey": "{file:~/.config/litellm/opencode.key}"
       },
       "models": {
         "smart": {
@@ -27,117 +130,115 @@
           }
         },
         "gpt-6-luna": {
-          "name": "Luna 6 · 0.17 · SIMPLE",
+          "name": "Luna 6 · $0.10 / $0.50 por 1M",
           "limit": {
             "context": 200000,
             "output": 16000
           }
         },
-        "mai-code-1.1-flash": {
-          "name": "MAI Flash · 0.37 · MEDIUM",
+        "mai-code-2-flash": {
+          "name": "MAI Code 2 Flash · $0.05 / $0.25 por 1M (promo)",
           "limit": {
             "context": 200000,
             "output": 16000
           }
         },
-        "gpt-6.1-sol": {
-          "name": "Sol 6.1 · 2.95 · COMPLEX",
+        "gpt-6.2-sol": {
+          "name": "Sol 6.2 · $2 / $10 por 1M",
           "limit": {
             "context": 272000,
             "output": 12000
           }
         },
-        "claude-sonnet-5.5": {
-          "name": "Sonnet 5.5 · 3.40",
+        "gpt-6.1-terra": {
+          "name": "Terra 6.1 · $1 / $5 por 1M",
+          "limit": {
+            "context": 272000,
+            "output": 12000
+          }
+        },
+        "claude-sonnet-5.6": {
+          "name": "Sonnet 5.6 · $2 / $10 por 1M",
           "limit": {
             "context": 200000,
             "output": 12000
           }
         },
         "claude-haiku-5.5": {
-          "name": "Haiku 5.5 · 0.10 / 0.50",
+          "name": "Haiku 5.5 · $0.10 / $0.50 por 1M",
           "limit": {
             "context": 100000,
             "output": 12000
           }
         },
         "claude-opus-5.5": {
-          "name": "Opus 5.5 · 4.00",
+          "name": "Opus 5.5 · $4 / $20 por 1M",
           "limit": {
             "context": 200000,
             "output": 12000
           }
         },
-        "kimi-k3": {
-          "name": "Kimi K3 · 3.00",
-          "limit": {
-            "context": 200000,
-            "output": 16000
-          }
-        },
-        "gemini-3.8-flash": {
-          "name": "Gemini 3.8 Flash · 1.27",
-          "limit": {
-            "context": 200000,
-            "output": 16000
-          }
-        },
         "grok-4.7": {
-          "name": "Grok 4.7 · 2.00",
+          "name": "Grok 4.7 · $2 / $6 por 1M",
           "limit": {
             "context": 200000,
             "output": 16000
           }
         },
         "gpt-5.3-codex": {
-          "name": "Codex 5.3 · 3.76",
+          "name": "Codex 5.3 · $1.75 / $14 por 1M",
           "limit": {
             "context": 272000,
             "output": 12000
           }
         },
-        "gpt-6-astra": {
-          "name": "Astra 6 · 17.0 (canhão)",
+        "gpt-6.3-astra": {
+          "name": "Astra 6.3 · $8 / $40 por 1M",
           "limit": {
             "context": 272000,
             "output": 8000
+          }
+        },
+        "mai-code-2": {
+          "name": "MAI Code 2 · $0.50 / $2.50 por 1M (promo)",
+          "limit": {
+            "context": 200000,
+            "output": 16000
+          }
+        },
+        "gemini-4-carbon": {
+          "name": "Gemini 4 Carbon · $4 / $20 por 1M",
+          "limit": {
+            "context": 200000,
+            "output": 16000
+          }
+        },
+        "gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen · $1.50 / $7.50 por 1M",
+          "limit": {
+            "context": 200000,
+            "output": 16000
+          }
+        },
+        "gemini-helium": {
+          "name": "Gemini Helium · $1.50 / $7.50 por 1M",
+          "limit": {
+            "context": 200000,
+            "output": 16000
+          }
+        },
+        "gemini-4-neon": {
+          "name": "Gemini 4 Neon · $3 / $15 por 1M",
+          "limit": {
+            "context": 200000,
+            "output": 16000
           }
         }
       }
     }
   },
-  "command": {
-    "tf": {
-      "description": "Terraform — sessão pesada, modelo fixo",
-      "model": "litellm/gpt-6.1-sol",
-      "template": "$ARGUMENTS"
-    },
-    "dbg": {
-      "description": "Debugging — sessão pesada, modelo fixo",
-      "model": "litellm/gpt-6.1-sol",
-      "template": "$ARGUMENTS"
-    },
-    "cheap": {
-      "description": "Tarefa mecânica (commit, chore, typo)",
-      "model": "litellm/gpt-6-luna",
-      "template": "$ARGUMENTS"
-    },
-    "ast": {
-      "description": "Canhão — só quando nada resolveu",
-      "model": "litellm/gpt-6-astra",
-      "template": "$ARGUMENTS"
-    }
-  },
-  "instructions": [
-    "~/.config/opencode/AGENTS.caveman.md"
-  ],
-  "permission": {
-    "skill": {
-      "caveman": "allow",
-      "caveman-commit": "allow",
-      "caveman-review": "allow",
-      "caveman-help": "allow",
-      "caveman-compress": "allow"
-    }
+  "plugins": [],
+  "mcp": {
+    "servers": {}
   }
 }
